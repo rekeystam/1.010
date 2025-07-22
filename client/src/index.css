@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(26, 14.3%, 10.6%);
+  --muted: hsl(60, 4.8%, 95.9%);
+  --muted-foreground: hsl(25, 5.3%, 44.7%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(26, 14.3%, 10.6%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(26, 14.3%, 10.6%);
+  --border: hsl(20, 5.9%, 90%);
+  --input: hsl(20, 5.9%, 90%);
+  --primary: hsl(43, 74%, 66%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(60, 4.8%, 95.9%);
+  --secondary-foreground: hsl(24, 9.8%, 10%);
+  --accent: hsl(60, 4.8%, 95.9%);
+  --accent-foreground: hsl(24, 9.8%, 10%);
+  --destructive: hsl(0, 84.2%, 60.2%);
+  --destructive-foreground: hsl(60, 9.1%, 97.8%);
+  --ring: hsl(26, 14.3%, 10.6%);
+  --radius: 0.5rem;
+  
+  /* Fashion-specific colors */
+  --fashion-black: hsl(0, 0%, 10.2%);
+  --fashion-gold: hsl(43, 74%, 66%);
+  --neutral-gray: hsl(220, 8.9%, 46.1%);
+  --soft-white: hsl(0, 0%, 97.3%);
+}
+
+.dark {
+  --background: hsl(240, 10%, 3.9%);
+  --foreground: hsl(0, 0%, 98%);
+  --muted: hsl(240, 3.7%, 15.9%);
+  --muted-foreground: hsl(240, 5%, 64.9%);
+  --popover: hsl(240, 10%, 3.9%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --card: hsl(240, 10%, 3.9%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --border: hsl(240, 3.7%, 15.9%);
+  --input: hsl(240, 3.7%, 15.9%);
+  --primary: hsl(43, 74%, 66%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(240, 3.7%, 15.9%);
+  --secondary-foreground: hsl(0, 0%, 98%);
+  --accent: hsl(240, 3.7%, 15.9%);
+  --accent-foreground: hsl(0, 0%, 98%);
+  --destructive: hsl(0, 62.8%, 30.6%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --ring: hsl(240, 4.9%, 83.9%);
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-soft-white text-fashion-black;
+    font-family: 'Inter', sans-serif;
+  }
+}
+
+@layer utilities {
+  .text-fashion-black {
+    color: var(--fashion-black);
+  }
+  
+  .text-fashion-gold {
+    color: var(--fashion-gold);
+  }
+  
+  .text-neutral-gray {
+    color: var(--neutral-gray);
+  }
+  
+  .bg-fashion-black {
+    background-color: var(--fashion-black);
+  }
+  
+  .bg-fashion-gold {
+    background-color: var(--fashion-gold);
+  }
+  
+  .bg-soft-white {
+    background-color: var(--soft-white);
+  }
+  
+  .border-fashion-gold {
+    border-color: var(--fashion-gold);
+  }
+  
+  .hover\:text-fashion-gold:hover {
+    color: var(--fashion-gold);
+  }
+  
+  .hover\:bg-fashion-gold:hover {
+    background-color: var(--fashion-gold);
+  }
+  
+  .hover\:border-fashion-gold:hover {
+    border-color: var(--fashion-gold);
+  }
+}
