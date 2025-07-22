@@ -105,7 +105,7 @@ export default function UploadZone() {
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: {
-      'image/*': ['.jpeg', '.jpg', '.png', '.webp'],
+      'image/*': [], // Accept all image formats
     },
     multiple: false,
     maxSize: 10 * 1024 * 1024, // 10MB
@@ -174,7 +174,7 @@ export default function UploadZone() {
 
         {!uploadState.uploading && !uploadState.success && !uploadState.error && (
           <p className="text-xs text-neutral-gray mt-4">
-            Supports JPG, PNG files up to 10MB. AI will automatically detect multiple items in each photo.
+            Supports all image formats up to 10MB. AI will automatically detect multiple items in each photo.
           </p>
         )}
       </div>

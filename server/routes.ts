@@ -16,11 +16,8 @@ const upload = multer({
   dest: 'uploads/',
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
   fileFilter: (req: any, file: any, cb: any) => {
-    if (file.mimetype.startsWith('image/')) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only image files are allowed'));
-    }
+    // Accept any file format, but we'll validate it's an image in the route
+    cb(null, true);
   }
 });
 
@@ -29,10 +26,16 @@ async function detectClothingItems(imagePath: string) {
   const ROBOFLOW_API_KEY = process.env.ROBOFLOW_API_KEY || process.env.VITE_ROBOFLOW_API_KEY;
   
   if (!ROBOFLOW_API_KEY) {
-    throw new Error('Roboflow API key not found');
+    console.warn('Roboflow API key not found - skipping AI detection');
+    return { predictions: [] };
   }
 
   try {
+    // Check if file exists and is readable
+    if (!fs.existsSync(imagePath)) {
+      throw new Error('Image file not found');
+    }
+
     const imageBuffer = fs.readFileSync(imagePath);
     const base64Image = imageBuffer.toString('base64');
 
@@ -45,14 +48,15 @@ async function detectClothingItems(imagePath: string) {
     });
 
     if (!response.ok) {
-      throw new Error(`Roboflow API error: ${response.statusText}`);
+      console.warn(`Roboflow API error: ${response.status} ${response.statusText} - proceeding without AI detection`);
+      return { predictions: [] };
     }
 
     const detectionData = await response.json();
     return detectionData;
   } catch (error) {
-    console.error('Error detecting clothing items:', error);
-    throw error;
+    console.warn('Error detecting clothing items - proceeding without AI detection:', error);
+    return { predictions: [] };
   }
 }
 
@@ -105,6 +109,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No image file provided" });
+      }
+
+      // Basic validation to ensure it's likely an image file
+      const allowedMimeTypes = [
+        'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 
+        'image/bmp', 'image/tiff', 'image/svg+xml', 'image/avif', 'image/heic'
+      ];
+      
+      if (req.file.mimetype && !allowedMimeTypes.includes(req.file.mimetype)) {
+        // Clean up uploaded file
+        fs.unlink(req.file.path, () => {});
+        return res.status(400).json({ message: "Please upload a valid image file" });
       }
 
       const imagePath = req.file.path;
