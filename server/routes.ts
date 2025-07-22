@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertClothingItemSchema, insertOutfitSchema } from "@shared/schema";
@@ -6,11 +6,16 @@ import multer from "multer";
 import fs from "fs";
 import path from "path";
 
+// Extend Request interface to include file property
+interface MulterRequest extends Request {
+  file?: any;
+}
+
 // Configure multer for file uploads
 const upload = multer({
   dest: 'uploads/',
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
-  fileFilter: (req, file, cb) => {
+  fileFilter: (req: any, file: any, cb: any) => {
     if (file.mimetype.startsWith('image/')) {
       cb(null, true);
     } else {
@@ -96,7 +101,7 @@ function categorizeClothingItem(className: string): string {
 export async function registerRoutes(app: Express): Promise<Server> {
   
   // Upload and process clothing photos
-  app.post("/api/upload-clothing", upload.single('image'), async (req, res) => {
+  app.post("/api/upload-clothing", upload.single('image'), async (req: MulterRequest, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No image file provided" });

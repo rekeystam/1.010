@@ -217,7 +217,7 @@ export function analyzeColorCoordination(items: ClothingItem[]): {
 } {
   // Simple color coordination analysis
   const colors = items.map(item => item.color.toLowerCase());
-  const uniqueColors = [...new Set(colors)];
+  const uniqueColors = Array.from(new Set(colors));
   
   // Predefined color harmony rules
   const harmonies: Record<string, string[]> = {

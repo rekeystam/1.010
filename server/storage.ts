@@ -46,7 +46,14 @@ export class MemStorage implements IStorage {
 
   async createClothingItem(insertItem: InsertClothingItem): Promise<ClothingItem> {
     const id = this.currentClothingId++;
-    const item: ClothingItem = { ...insertItem, id };
+    const item: ClothingItem = { 
+      ...insertItem, 
+      id,
+      roboflowData: insertItem.roboflowData || null,
+      dominantColors: Array.isArray(insertItem.dominantColors) ? insertItem.dominantColors : null,
+      season: insertItem.season || null,
+      occasions: Array.isArray(insertItem.occasions) ? insertItem.occasions : null
+    };
     this.clothingItems.set(id, item);
     return item;
   }
@@ -78,7 +85,13 @@ export class MemStorage implements IStorage {
 
   async createOutfit(insertOutfit: InsertOutfit): Promise<Outfit> {
     const id = this.currentOutfitId++;
-    const outfit: Outfit = { ...insertOutfit, id };
+    const outfit: Outfit = { 
+      ...insertOutfit, 
+      id,
+      season: insertOutfit.season || null,
+      favorited: insertOutfit.favorited ?? false,
+      itemIds: Array.isArray(insertOutfit.itemIds) ? insertOutfit.itemIds : []
+    };
     this.outfits.set(id, outfit);
     return outfit;
   }
