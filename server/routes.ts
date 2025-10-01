@@ -1,4 +1,5 @@
 import type { Express, Request } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertClothingItemSchema, insertOutfitSchema } from "@shared/schema";
@@ -21,86 +22,7 @@ const upload = multer({
   }
 });
 
-// Roboflow API integration
-async function detectClothingItems(imagePath: string) {
-  const ROBOFLOW_API_KEY = process.env.ROBOFLOW_API_KEY || process.env.VITE_ROBOFLOW_API_KEY;
-  
-  if (!ROBOFLOW_API_KEY) {
-    console.warn('Roboflow API key not found - skipping AI detection');
-    return { predictions: [] };
-  }
-
-  try {
-    // Check if file exists and is readable
-    if (!fs.existsSync(imagePath)) {
-      throw new Error('Image file not found');
-    }
-
-    const imageBuffer = fs.readFileSync(imagePath);
-    const base64Image = imageBuffer.toString('base64');
-
-    const response = await fetch(`https://detect.roboflow.com/clothing-items-detection/1?api_key=${ROBOFLOW_API_KEY}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: base64Image
-    });
-
-    if (!response.ok) {
-      console.warn(`Roboflow API error: ${response.status} ${response.statusText} - proceeding without AI detection`);
-      return { predictions: [] };
-    }
-
-    const detectionData = await response.json();
-    return detectionData;
-  } catch (error) {
-    console.warn('Error detecting clothing items - proceeding without AI detection:', error);
-    return { predictions: [] };
-  }
-}
-
-// Helper function to extract dominant colors (simplified)
-function extractDominantColors(detectionData: any): string[] {
-  // In a real implementation, this would analyze the image
-  // For now, return common fashion colors
-  const commonColors = ['black', 'white', 'blue', 'gray', 'navy', 'beige'];
-  return commonColors.slice(0, 3);
-}
-
-// Helper function to categorize clothing items
-function categorizeClothingItem(className: string): string {
-  const categoryMap: { [key: string]: string } = {
-    'shirt': 'tops',
-    'blouse': 'tops',
-    'sweater': 'tops',
-    't-shirt': 'tops',
-    'tank-top': 'tops',
-    'jeans': 'bottoms',
-    'pants': 'bottoms',
-    'trousers': 'bottoms',
-    'skirt': 'bottoms',
-    'dress': 'dresses',
-    'jacket': 'outerwear',
-    'coat': 'outerwear',
-    'blazer': 'outerwear',
-    'shoes': 'shoes',
-    'sneakers': 'shoes',
-    'heels': 'shoes',
-    'boots': 'shoes',
-    'bag': 'accessories',
-    'scarf': 'accessories',
-    'hat': 'accessories',
-  };
-
-  const normalized = className.toLowerCase();
-  for (const [key, category] of Object.entries(categoryMap)) {
-    if (normalized.includes(key)) {
-      return category;
-    }
-  }
-  return 'accessories'; // default
-}
+import { detectClothingWithGemini } from "./gemini-clothing";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -111,10 +33,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No image file provided" });
       }
 
-      // Basic validation to ensure it's likely an image file
+      // Basic validation to ensure it's a safe bitmap image (no SVG for XSS protection)
       const allowedMimeTypes = [
         'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 
-        'image/bmp', 'image/tiff', 'image/svg+xml', 'image/avif', 'image/heic'
+        'image/bmp', 'image/tiff', 'image/avif', 'image/heic'
       ];
       
       if (req.file.mimetype && !allowedMimeTypes.includes(req.file.mimetype)) {
@@ -125,39 +47,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const imagePath = req.file.path;
       
-      // Detect clothing items using Roboflow
-      const detectionData = await detectClothingItems(imagePath);
+      // Detect clothing items using Gemini AI
+      const detectionData = await detectClothingWithGemini(imagePath);
       
       const createdItems = [];
       
       // Process each detected item
-      if (detectionData.predictions && detectionData.predictions.length > 0) {
-        for (const prediction of detectionData.predictions) {
-          const category = categorizeClothingItem(prediction.class);
-          const dominantColors = extractDominantColors(prediction);
-          
+      if (detectionData.detections && detectionData.detections.length > 0) {
+        for (const detection of detectionData.detections) {
           // Create a clothing item for each detection
           const clothingItem = await storage.createClothingItem({
-            name: prediction.class || 'Clothing Item',
-            category,
-            color: dominantColors[0] || 'unknown',
-            imageUrl: `/uploads/${req.file.filename}`, // In production, use cloud storage
-            roboflowData: prediction,
-            dominantColors,
-            season: 'all', // Default, could be improved with season detection
-            occasions: ['casual'] // Default, could be improved with occasion detection
+            name: detection.name,
+            category: detection.category,
+            color: detection.dominantColors[0] || 'unknown',
+            imageUrl: `/uploads/${req.file.filename}`,
+            geminiData: detection,
+            dominantColors: detection.dominantColors,
+            season: detection.season,
+            occasions: detection.occasions
           });
           
           createdItems.push(clothingItem);
         }
       } else {
-        // If no items detected, create a generic item
+        // If no items detected, create a generic item with consistent geminiData structure
         const clothingItem = await storage.createClothingItem({
           name: 'Clothing Item',
           category: 'accessories',
           color: 'unknown',
           imageUrl: `/uploads/${req.file.filename}`,
-          roboflowData: detectionData,
+          geminiData: { 
+            name: 'Clothing Item',
+            category: 'accessories',
+            dominantColors: ['unknown'],
+            season: 'all',
+            occasions: ['casual'],
+            confidence: 0
+          },
           dominantColors: ['unknown'],
           season: 'all',
           occasions: ['casual']
@@ -337,15 +263,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Serve uploaded files
-  app.use('/uploads', (req, res, next) => {
-    const filePath = path.join(process.cwd(), 'uploads', req.path);
-    if (fs.existsSync(filePath)) {
-      res.sendFile(filePath);
-    } else {
-      res.status(404).json({ message: 'File not found' });
-    }
-  });
+  // Serve uploaded files securely
+  app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
   const httpServer = createServer(app);
   return httpServer;

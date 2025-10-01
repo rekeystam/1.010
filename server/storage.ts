@@ -49,10 +49,10 @@ export class MemStorage implements IStorage {
     const item: ClothingItem = { 
       ...insertItem, 
       id,
-      roboflowData: insertItem.roboflowData || null,
-      dominantColors: Array.isArray(insertItem.dominantColors) ? insertItem.dominantColors : null,
+      geminiData: insertItem.geminiData || null,
+      dominantColors: Array.isArray(insertItem.dominantColors) ? (insertItem.dominantColors as string[]) : null,
       season: insertItem.season || null,
-      occasions: Array.isArray(insertItem.occasions) ? insertItem.occasions : null
+      occasions: Array.isArray(insertItem.occasions) ? (insertItem.occasions as string[]) : null
     };
     this.clothingItems.set(id, item);
     return item;
@@ -90,7 +90,7 @@ export class MemStorage implements IStorage {
       id,
       season: insertOutfit.season || null,
       favorited: insertOutfit.favorited ?? false,
-      itemIds: Array.isArray(insertOutfit.itemIds) ? insertOutfit.itemIds : []
+      itemIds: Array.isArray(insertOutfit.itemIds) ? (insertOutfit.itemIds as number[]) : []
     };
     this.outfits.set(id, outfit);
     return outfit;

@@ -8,7 +8,7 @@ export const clothingItems = pgTable("clothing_items", {
   category: text("category").notNull(), // tops, bottoms, dresses, outerwear, shoes, accessories
   color: text("color").notNull(),
   imageUrl: text("image_url").notNull(),
-  roboflowData: json("roboflow_data"), // Store detection metadata
+  geminiData: json("gemini_data"), // Store AI detection metadata
   dominantColors: json("dominant_colors").$type<string[]>(), // For color coordination
   season: text("season"), // spring, summer, fall, winter, all
   occasions: json("occasions").$type<string[]>(), // casual, business, formal, travel, weekend
